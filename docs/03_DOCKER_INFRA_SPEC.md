@@ -12,7 +12,7 @@ Para coexistir armónicamente con servicios locales (como un PostgreSQL local co
 
 ## 3. Contenedores del Ecosistema
 1. `library_postgres` (PostgreSQL 17.2 Alpine)
-2. `library_minio` (MinIO Object Storage S3 RELEASE.2024-11-07T00-52-20Z)
+2. `library_minio` (MinIO Object Storage S3 pgsty/minio:RELEASE.2026-08-04T00-00-00Z)
 3. `library_minio_init` (Inicializador automático del bucket privado)
 4. `library_redis` (Redis 7.2.6 Alpine)
 5. `svc_auth` (FastAPI + AsyncPG, Python 3.12.8)

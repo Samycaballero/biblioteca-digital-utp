@@ -35,9 +35,9 @@ services:
       timeout: 5s
       retries: 5
 
-  # Servidor de Almacenamiento de Objetos S3 (MinIO Versión Fija)
+  # Servidor de Almacenamiento de Objetos S3 (MinIO Versión Fija Inmutable)
   minio:
-    image: quay.io/minio/minio:RELEASE.2024-11-07T00-52-20Z
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
     container_name: library_minio
     restart: always
     command: server /data --console-address ":9001"
@@ -53,17 +53,17 @@ services:
       - backend_net
       - data_net
 
-  # Inicializador automático de buckets de MinIO (Versión Fija)
+  # Inicializador automático de buckets de MinIO (Versión Fija Inmutable)
   minio_init:
-    image: quay.io/minio/mc:RELEASE.2024-11-05T19-39-48Z
+    image: pgsty/mc:RELEASE.2026-09-16T00-00-00Z
     container_name: library_minio_init
     depends_on:
       - minio
     entrypoint: >
       /bin/sh -c "
-      /usr/bin/mc alias set local http://minio:9000 minioadmin minioadmin;
-      /usr/bin/mc mb local/biblioteca-documentos-privados || true;
-      /usr/bin/mc anonymous set none local/biblioteca-documentos-privados;
+      mc alias set local http://minio:9000 minioadmin minioadmin;
+      mc mb local/biblioteca-documentos-privados || true;
+      mc anonymous set none local/biblioteca-documentos-privados;
       exit 0;
       "
     networks:

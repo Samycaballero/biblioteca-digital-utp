@@ -23,7 +23,7 @@ Plataforma de biblioteca digital distribuida desarrollada como proyecto de tesis
 | **ORM Asíncrono** | SQLAlchemy | 2.0+ | Mapeo objeto-relacional asíncrono |
 | **Driver BD** | AsyncPG | 0.29+ | Conector PostgreSQL de alta concurrencia |
 | **Base de Datos** | PostgreSQL | 17.2 (Alpine) | Esquemas aislados (`auth`, `catalog`, `loans`) |
-| **Almacenamiento S3** | MinIO | RELEASE.2024-11-07 | Servidor de objetos para PDFs y portadas |
+| **Almacenamiento S3** | MinIO (pgsty) | RELEASE.2026-08-04 | Servidor de objetos para PDFs y portadas |
 | **Caché y Sesiones** | Redis | 7.2.6 (Alpine) | Almacén en memoria |
 | **Frontend Runtime** | Bun | 1.2.4 (Alpine) | Gestor de paquetes y ejecutor ultrarrápido |
 | **Frontend SPA** | React + Vite + TypeScript | 18/19 | Interfaz de usuario reactiva |
