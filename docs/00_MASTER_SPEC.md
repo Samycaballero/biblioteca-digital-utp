@@ -6,16 +6,16 @@ Plataforma de Biblioteca Digital Distribuida desarrollada para la Universidad Te
 ## 2. Pila Tecnológica Homologada
 * **Backend Runtime:** Python 3.12+
 * **Framework de Microservicios:** FastAPI 0.111+ sobre servidor ASGI Uvicorn
-* **Motor de Base de Datos:** PostgreSQL 18
+* **Motor de Base de Datos:** PostgreSQL 17.2
 * **Almacenamiento de Objetos:** MinIO (Compatible con API AWS S3)
 * **Gestor de Caché y Sesión:** Redis 7.2+
-* **Frontend Runtime & Package Manager:** Bun v1.3+
+* **Frontend Runtime & Package Manager:** Bun v1.2+
 * **Frontend Framework:** React 18+ empaquetado con Vite, TypeScript, Tailwind CSS y componentes de Watermelon UI / shadcn
 * **Orquestación Local:** Docker Engine v26+ y Docker Compose v2.27+
 * **Integración y Despliegue Continuo:** GitHub Actions
 
 ## 3. Topología de Datos Preconfigurada
-La base de datos relacional se titula `biblioteca_db` sobre el motor PostgreSQL 18. Mantiene tres esquemas aislados sin claves foráneas físicas entre ellos para preservar la autonomía de los microservicios:
+La base de datos relacional se titula `biblioteca_db` sobre el motor PostgreSQL 17.2. Mantiene tres esquemas aislados sin claves foráneas físicas entre ellos para preservar la autonomía de los microservicios:
 
 ```sql
 -- Estructura de esquemas y tablas activas
