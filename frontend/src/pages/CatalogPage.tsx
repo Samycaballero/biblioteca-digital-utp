@@ -310,26 +310,26 @@ export const CatalogPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Pills de Categorías Horizontales */}
-          <div className="w-full max-w-5xl mt-3 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none justify-start md:justify-center">
+          {/* Pills de Categorías en Cuadrícula Fluida (Wrap sin cortes ni truncamiento) */}
+          <div className="w-full max-w-5xl mt-4 flex flex-wrap items-center justify-center gap-2.5 px-4">
             <button
               onClick={() => setSelectedCategory(null)}
-              className={`whitespace-nowrap px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+              className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer shadow-xs ${
                 selectedCategory === null
-                  ? 'bg-white text-[#1e1b4b] shadow-md ring-2 ring-[#4e45d5]'
-                  : 'bg-white/10 hover:bg-white/20 text-indigo-100 backdrop-blur-xs'
+                  ? 'bg-[#4e45d5] text-white shadow-md ring-2 ring-white/80 scale-105'
+                  : 'bg-white/95 hover:bg-white text-slate-800 hover:text-[#4e45d5] hover:shadow-sm'
               }`}
             >
-              Todos
+              Todos los Títulos
             </button>
             {categories.map((cat) => (
               <button
                 key={cat.id}
                 onClick={() => setSelectedCategory(selectedCategory === cat.id ? null : cat.id)}
-                className={`whitespace-nowrap px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+                className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer shadow-xs ${
                   selectedCategory === cat.id
-                    ? 'bg-white text-[#1e1b4b] shadow-md ring-2 ring-[#4e45d5]'
-                    : 'bg-white/10 hover:bg-white/20 text-indigo-100 backdrop-blur-xs'
+                    ? 'bg-[#4e45d5] text-white shadow-md ring-2 ring-white/80 scale-105'
+                    : 'bg-white/95 hover:bg-white text-slate-800 hover:text-[#4e45d5] hover:shadow-sm'
                 }`}
               >
                 {cat.name}
