@@ -89,7 +89,7 @@ services:
     container_name: svc_auth
     restart: always
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgre123}@postgres:5432/biblioteca_db?currentSchema=auth_schema
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgre123}@postgres:5432/biblioteca_db
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-thesis_jwt_secret_dev_key_super_secure_2026}
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-120}
@@ -108,7 +108,7 @@ services:
     container_name: svc_catalog
     restart: always
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgre123}@postgres:5432/biblioteca_db?currentSchema=catalog_schema
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgre123}@postgres:5432/biblioteca_db
       MINIO_ENDPOINT: minio:9000
       MINIO_EXTERNAL_ENDPOINT: ${MINIO_EXTERNAL_ENDPOINT:-http://localhost:9000}
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
@@ -131,7 +131,7 @@ services:
     container_name: svc_loans
     restart: always
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgre123}@postgres:5432/biblioteca_db?currentSchema=loans_schema
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgre123}@postgres:5432/biblioteca_db
       MINIO_ENDPOINT: minio:9000
       MINIO_EXTERNAL_ENDPOINT: ${MINIO_EXTERNAL_ENDPOINT:-http://localhost:9000}
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
