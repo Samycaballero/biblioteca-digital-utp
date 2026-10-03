@@ -1,9 +1,7 @@
 import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Button } from './ui/button';
-import { Badge } from './ui/badge';
-import { BookOpen, LogOut, User as UserIcon, BookMarked, UploadCloud } from 'lucide-react';
+import { BookOpen, LogOut, User as UserIcon, BookMarked, UploadCloud, Library } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
@@ -18,108 +16,117 @@ export const Navbar: React.FC = () => {
   const isActive = (path: string) => location.pathname === path;
 
   return (
-    <nav className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
-          {/* Logo & Marca Institucional UTP */}
-          <div className="flex items-center gap-6">
-            <Link to="/catalog" className="flex items-center gap-3 group">
-              <div className="w-10 h-10 rounded-lg bg-indigo-700 flex items-center justify-center text-white shadow-sm group-hover:bg-indigo-800 transition-colors">
-                <BookOpen className="w-6 h-6" />
-              </div>
-              <div>
-                <span className="font-bold text-slate-900 text-base leading-tight block">
-                  Biblioteca Digital
-                </span>
-                <span className="text-xs text-indigo-700 font-semibold tracking-wider block">
-                  UNIVERSIDAD TECNOLÓGICA DE PANAMÁ
-                </span>
-              </div>
-            </Link>
+    <header className="sticky top-0 left-0 right-0 z-50 bg-[#1e1b4b] shadow-[0_1px_8px_rgba(0,0,0,0.18)]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        {/* Marca Institucional UTP */}
+        <div className="flex items-center gap-6">
+          <Link to="/catalog" className="flex items-center gap-3 group">
+            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-600 to-indigo-800 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
+              <Library className="w-5 h-5 text-white" />
+            </div>
+            <div className="flex flex-col border-l border-white/20 pl-3">
+              <span className="font-bold text-xs text-white tracking-wider uppercase leading-tight">
+                Universidad Tecnológica de Panamá
+              </span>
+              <span className="text-[11px] text-[#8683ba] leading-tight">
+                Sistema Integrado de Bibliotecas (SIUTP)
+              </span>
+            </div>
+          </Link>
 
-            {/* Enlaces de Navegación */}
-            {isAuthenticated && (
-              <div className="hidden md:flex items-center gap-2">
-                <Link to="/catalog">
-                  <Button
-                    variant={isActive('/catalog') ? 'default' : 'ghost'}
-                    size="sm"
-                    className="gap-2"
-                  >
-                    <BookOpen className="w-4 h-4" />
-                    Catálogo
-                  </Button>
-                </Link>
-
-                <Link to="/my-loans">
-                  <Button
-                    variant={isActive('/my-loans') ? 'default' : 'ghost'}
-                    size="sm"
-                    className="gap-2"
-                  >
-                    <BookMarked className="w-4 h-4" />
-                    Mis Préstamos
-                  </Button>
-                </Link>
-
-                {user?.role === 'ADMIN' && (
-                  <Link to="/admin/upload">
-                    <Button
-                      variant={isActive('/admin/upload') ? 'default' : 'ghost'}
-                      size="sm"
-                      className="gap-2 text-indigo-700"
-                    >
-                      <UploadCloud className="w-4 h-4" />
-                      Cargar Libro
-                    </Button>
-                  </Link>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Menú de Usuario / Autenticación */}
-          <div className="flex items-center gap-3">
-            {isAuthenticated && user ? (
-              <div className="flex items-center gap-3">
-                <div className="hidden sm:flex flex-col text-right">
-                  <span className="text-sm font-semibold text-slate-800">
-                    {user.first_name} {user.last_name}
-                  </span>
-                  <div className="flex items-center justify-end gap-1.5">
-                    <Badge variant={user.role === 'ADMIN' ? 'default' : 'secondary'}>
-                      {user.role}
-                    </Badge>
-                    <span className="text-xs text-slate-500 font-mono truncate max-w-[140px]">
-                      {user.email}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700">
-                  <UserIcon className="w-5 h-5" />
-                </div>
-
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={handleLogout}
-                  title="Cerrar Sesión"
-                  className="text-slate-500 hover:text-red-600"
-                >
-                  <LogOut className="w-5 h-5" />
-                </Button>
-              </div>
-            ) : (
-              <Link to="/login">
-                <Button variant="default" size="sm">
-                  Iniciar Sesión
-                </Button>
+          {/* Menú de Navegación Principal */}
+          {isAuthenticated && (
+            <nav className="hidden md:flex items-center gap-1.5 p-1 bg-black/20 rounded-lg backdrop-blur-xs">
+              <Link
+                to="/catalog"
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all flex items-center gap-1.5 ${
+                  isActive('/catalog')
+                    ? 'bg-[#4e45d5] text-white shadow-xs'
+                    : 'text-[#dce9ff] hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                Catálogo
               </Link>
-            )}
-          </div>
+
+              <Link
+                to="/my-loans"
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all flex items-center gap-1.5 ${
+                  isActive('/my-loans')
+                    ? 'bg-[#4e45d5] text-white shadow-xs'
+                    : 'text-[#dce9ff] hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <BookMarked className="w-3.5 h-3.5" />
+                Mis Préstamos
+              </Link>
+
+              {user?.role === 'ADMIN' && (
+                <Link
+                  to="/admin/upload"
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all flex items-center gap-1.5 ${
+                    isActive('/admin/upload')
+                      ? 'bg-[#4e45d5] text-white shadow-xs'
+                      : 'text-indigo-200 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <UploadCloud className="w-3.5 h-3.5" />
+                  Cargar Libro
+                </Link>
+              )}
+            </nav>
+          )}
+        </div>
+
+        {/* Zona de Perfil de Usuario */}
+        <div className="flex items-center gap-3">
+          {isAuthenticated && user ? (
+            <div className="flex items-center gap-3">
+              {/* Badge de Rol */}
+              <span
+                className={`hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide uppercase border ${
+                  user.role === 'ADMIN'
+                    ? 'bg-purple-900/50 text-purple-200 border-purple-400/30'
+                    : 'bg-[#d1fae5] text-[#065f46] border-[#065f46]/20'
+                }`}
+              >
+                {user.role === 'ADMIN' ? 'ADMINISTRADOR' : 'ESTUDIANTE'}
+              </span>
+
+              {/* Datos de Usuario */}
+              <div className="hidden lg:flex flex-col text-right">
+                <span className="text-xs font-semibold text-white leading-tight">
+                  {user.first_name} {user.last_name}
+                </span>
+                <span className="text-[11px] text-[#8683ba] leading-tight font-mono">
+                  {user.email}
+                </span>
+              </div>
+
+              {/* Avatar Icon */}
+              <div className="w-8 h-8 rounded-full bg-indigo-900 border-2 border-indigo-400/50 flex items-center justify-center text-indigo-200 shadow-xs">
+                <UserIcon className="w-4 h-4" />
+              </div>
+
+              {/* Botón Logout */}
+              <button
+                onClick={handleLogout}
+                title="Cerrar Sesión"
+                className="p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+          ) : (
+            <Link
+              to="/login"
+              className="px-4 py-1.5 bg-[#4e45d5] hover:bg-indigo-600 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors"
+            >
+              Iniciar Sesión
+            </Link>
+          )}
         </div>
       </div>
-    </nav>
+    </header>
   );
 };
