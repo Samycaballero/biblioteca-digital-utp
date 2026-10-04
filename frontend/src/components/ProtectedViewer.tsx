@@ -16,8 +16,9 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 
-// Worker de PDF.js
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+// Worker local de PDF.js servido directamente por Vite
+import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 interface ProtectedViewerProps {
   accessTicketUrl: string;
