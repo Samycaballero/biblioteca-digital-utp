@@ -229,7 +229,7 @@ export const LoginPage: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setEmail('admin@utp.ac.pa');
-                  setPassword('Admin123!');
+                  setPassword('admin123');
                   setIsRegisterMode(false);
                 }}
                 className="flex-1 py-1.5 px-2 bg-slate-50 hover:bg-indigo-50 text-[11px] text-slate-700 rounded-md border border-slate-200 text-center font-mono transition-colors"
@@ -240,7 +240,7 @@ export const LoginPage: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setEmail('estudiante@utp.ac.pa');
-                  setPassword('Estudiante123!');
+                  setPassword('estudiante123');
                   setIsRegisterMode(false);
                 }}
                 className="flex-1 py-1.5 px-2 bg-slate-50 hover:bg-indigo-50 text-[11px] text-slate-700 rounded-md border border-slate-200 text-center font-mono transition-colors"
