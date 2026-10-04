@@ -12,6 +12,7 @@ from fastapi import (
     Header,
     Request,
 )
+from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_
@@ -25,7 +26,11 @@ from app.schemas import (
     EphemeralTicketResponse,
     LoanReturnResponse,
 )
-from app.document_security import issue_ephemeral_read_ticket
+from app.document_security import (
+    issue_ephemeral_read_ticket,
+    verify_ephemeral_token,
+    get_document_stream,
+)
 
 
 @asynccontextmanager
@@ -314,6 +319,7 @@ async def get_ephemeral_read_ticket(
 
     # Generar ticket criptográfico efímero de 60 segundos (Ley 15 de 1994)
     presigned_url = issue_ephemeral_read_ticket(
+        loan_id=str(loan.id),
         file_object_key=file_object_key,
         expires_seconds=settings.EPHEMERAL_TICKET_EXPIRATION_SECONDS,
     )
@@ -325,6 +331,67 @@ async def get_ephemeral_read_ticket(
         book_id=loan.book_id,
         book_title=book_info.get("title"),
         expiration_date=loan.expiration_date,
+    )
+
+
+@app.get(
+    "/loans/{loan_id}/stream",
+    tags=["Seguridad Documental"],
+)
+async def stream_loan_document(
+    loan_id: UUID,
+    token: str,
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Transmite el documento PDF mediante streaming seguro a través de la memoria.
+    Valida:
+    1. Firma criptográfica HMAC-SHA256 del ticket efímero (60 segundos).
+    2. Estado 'ACTIVE' del préstamo en la base de datos.
+    """
+    try:
+        token_data = verify_ephemeral_token(token)
+    except ValueError as err:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=str(err),
+        )
+
+    if token_data.get("loan_id") != str(loan_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="El ticket criptográfico no corresponde a este préstamo.",
+        )
+
+    stmt = select(Loan).where(Loan.id == loan_id)
+    result = await db.execute(stmt)
+    loan = result.scalar_one_or_none()
+    if not loan or loan.status != "ACTIVE":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="El préstamo ya no se encuentra activo o ha expirado.",
+        )
+
+    file_object_key = token_data.get("file_key")
+    minio_obj = get_document_stream(file_object_key)
+
+    def iterfile():
+        try:
+            for chunk in minio_obj.stream(32 * 1024):
+                yield chunk
+        finally:
+            minio_obj.close()
+            minio_obj.release_conn()
+
+    return StreamingResponse(
+        iterfile(),
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": 'inline; filename="documento_protegido.pdf"',
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 
