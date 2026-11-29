@@ -270,6 +270,12 @@ export const CatalogPage: React.FC = () => {
         </div>
 
         <div className="relative max-w-7xl mx-auto flex flex-col items-center text-center gap-4">
+          {/* Badge Institucional de Despliegue Continuo (CI/CD) */}
+          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-bold tracking-wider uppercase shadow-sm">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            FISC · UTP 2026 — Plataforma Activa v1.1 (CI/CD)
+          </span>
+
           {/* Título Principal */}
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white max-w-3xl">
             Catálogo Bibliográfico Universitario
