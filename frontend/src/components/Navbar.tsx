@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { BookOpen, LogOut, User as UserIcon, BookMarked, UploadCloud, Library } from 'lucide-react';
+import { BookOpen, LogOut, User as UserIcon, BookMarked, UploadCloud } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
@@ -18,20 +18,14 @@ export const Navbar: React.FC = () => {
   return (
     <header className="sticky top-0 left-0 right-0 z-50 bg-[#1e1b4b] shadow-[0_1px_8px_rgba(0,0,0,0.18)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        {/* Marca Institucional UTP */}
+        {/* Marca Institucional UTP Oficial */}
         <div className="flex items-center gap-6">
           <Link to="/catalog" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-600 to-indigo-800 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
-              <Library className="w-5 h-5 text-white" />
-            </div>
-            <div className="flex flex-col border-l border-white/20 pl-3">
-              <span className="font-bold text-xs text-white tracking-wider uppercase leading-tight">
-                Universidad Tecnológica de Panamá
-              </span>
-              <span className="text-[11px] text-[#8683ba] leading-tight">
-                Sistema Integrado de Bibliotecas (SIUTP)
-              </span>
-            </div>
+            <img
+              src="/logo.svg"
+              alt="UTP Biblioteca Digital"
+              className="h-11 w-auto object-contain group-hover:scale-[1.02] transition-transform"
+            />
           </Link>
 
           {/* Menú de Navegación Principal */}
@@ -127,6 +121,47 @@ export const Navbar: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Navegación móvil adaptable para usuarios autenticados */}
+      {isAuthenticated && (
+        <div className="md:hidden border-t border-white/10 bg-[#17143a] px-4 py-2 flex items-center justify-around gap-1">
+          <Link
+            to="/catalog"
+            className={`flex-1 py-1.5 text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 ${
+              isActive('/catalog')
+                ? 'bg-[#4e45d5] text-white shadow-xs'
+                : 'text-[#dce9ff] hover:bg-white/10'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            Catálogo
+          </Link>
+          <Link
+            to="/my-loans"
+            className={`flex-1 py-1.5 text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 ${
+              isActive('/my-loans')
+                ? 'bg-[#4e45d5] text-white shadow-xs'
+                : 'text-[#dce9ff] hover:bg-white/10'
+            }`}
+          >
+            <BookMarked className="w-3.5 h-3.5" />
+            Mis Préstamos
+          </Link>
+          {user?.role === 'ADMIN' && (
+            <Link
+              to="/admin/upload"
+              className={`flex-1 py-1.5 text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 ${
+                isActive('/admin/upload')
+                  ? 'bg-[#4e45d5] text-white shadow-xs'
+                  : 'text-indigo-200 hover:bg-white/10'
+              }`}
+            >
+              <UploadCloud className="w-3.5 h-3.5" />
+              Cargar Libro
+            </Link>
+          )}
+        </div>
+      )}
     </header>
   );
 };

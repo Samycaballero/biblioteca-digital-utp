@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { Book } from '../services/catalogService';
+import { API_BASE_URL } from '../services/api';
 import { BookOpen, Eye, BookmarkCheck, Key, ShieldCheck } from 'lucide-react';
 
 interface BookCardProps {
@@ -17,45 +18,62 @@ export const BookCard: React.FC<BookCardProps> = ({
   onOpenReader,
   isActionLoading = false,
 }) => {
+  const [imgError, setImgError] = useState(false);
+
   const authorNames = book.authors?.length
     ? book.authors.map((a) => a.full_name).join(', ')
     : 'Autor Institucional UTP';
 
   const categoryName = book.category?.name || 'Ciencias de la Computación';
   const editorial = book.publisher || 'Editorial Tecnológica UTP';
+  const coverUrl =
+    book.cover_image_key && !imgError
+      ? `${API_BASE_URL}/catalog/books/${book.id}/cover`
+      : null;
 
   return (
     <div className="bg-white rounded-xl shadow-xs hover:shadow-lg transition-all duration-300 p-4 flex flex-col justify-between group border border-slate-100">
       <div className="flex flex-col gap-2.5">
         {/* Portada Aspecto 3:4 con Gráfica Académica y Badges DRM */}
         <div className="relative w-full aspect-[3/4] bg-gradient-to-br from-[#1e1b4b] via-[#2e2a72] to-[#0f172a] rounded-lg overflow-hidden group-hover:scale-[1.01] transition-transform duration-300 flex flex-col items-center justify-center p-4 text-center select-none shadow-inner">
-          {/* Fondo sutil geométrico */}
-          <div className="absolute inset-0 opacity-10 pointer-events-none">
-            <BookOpen className="w-48 h-48 -right-12 -bottom-12 absolute text-white" />
-          </div>
+          {coverUrl ? (
+            <img
+              src={coverUrl}
+              alt={book.title}
+              onError={() => setImgError(true)}
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          ) : (
+            <>
+              {/* Fondo sutil geométrico */}
+              <div className="absolute inset-0 opacity-10 pointer-events-none">
+                <BookOpen className="w-48 h-48 -right-12 -bottom-12 absolute text-white" />
+              </div>
+
+              {/* Título en la portada gráfica */}
+              <div className="relative z-10 px-2 flex flex-col items-center">
+                <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center mb-2.5 text-indigo-200 border border-white/20">
+                  <BookOpen className="w-5 h-5" />
+                </div>
+                <span className="font-bold text-xs text-white line-clamp-3 leading-snug tracking-tight">
+                  {book.title}
+                </span>
+                <span className="text-[10px] text-indigo-200 mt-1 line-clamp-1 italic">
+                  {authorNames}
+                </span>
+              </div>
+            </>
+          )}
 
           {/* Badge superior: Edición */}
-          <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-[#1e1b4b]/90 text-white font-bold text-[10px] uppercase backdrop-blur-xs shadow-xs border border-white/10">
+          <div className="absolute top-2.5 left-2.5 z-20 px-2 py-0.5 rounded bg-[#1e1b4b]/90 text-white font-bold text-[10px] uppercase backdrop-blur-xs shadow-xs border border-white/10">
             {book.publication_year ? `Edición ${book.publication_year}` : 'Edición UTP'}
           </div>
 
           {/* Badge inferior: Online DRM */}
-          <div className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded bg-white/95 text-slate-800 font-bold text-[10px] flex items-center gap-1 shadow-xs border border-slate-200">
+          <div className="absolute bottom-2.5 right-2.5 z-20 px-2 py-0.5 rounded bg-white/95 text-slate-800 font-bold text-[10px] flex items-center gap-1 shadow-xs border border-slate-200">
             <Key className="w-3 h-3 text-[#4e45d5]" />
             <span>Online DRM</span>
-          </div>
-
-          {/* Título en la portada gráfica */}
-          <div className="relative z-10 px-2 flex flex-col items-center">
-            <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center mb-2.5 text-indigo-200 border border-white/20">
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <span className="font-bold text-xs text-white line-clamp-3 leading-snug tracking-tight">
-              {book.title}
-            </span>
-            <span className="text-[10px] text-indigo-200 mt-1 line-clamp-1 italic">
-              {authorNames}
-            </span>
           </div>
         </div>
 
@@ -104,19 +122,29 @@ export const BookCard: React.FC<BookCardProps> = ({
         <div className="flex items-center justify-between">
           <span
             className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] tracking-wide uppercase ${
-              book.is_available
-                ? 'bg-[#d1fae5] text-[#065f46]'
-                : 'bg-[#fee2e2] text-[#991b1b]'
+              hasActiveLoan
+                ? 'bg-[#e0e7ff] text-[#3730a3]'
+                : book.is_available
+                  ? 'bg-[#d1fae5] text-[#065f46]'
+                  : 'bg-[#fee2e2] text-[#991b1b]'
             }`}
           >
-            {book.is_available ? 'Disponible' : 'Agotado'}
+            {hasActiveLoan ? 'En Préstamo' : book.is_available ? 'Disponible' : 'No Habilitado'}
           </span>
           <span
             className={`text-xs font-semibold ${
-              book.is_available ? 'text-[#065f46]' : 'text-[#991b1b]'
+              hasActiveLoan
+                ? 'text-[#3730a3]'
+                : book.is_available
+                  ? 'text-[#065f46]'
+                  : 'text-[#991b1b]'
             }`}
           >
-            {book.is_available ? '1/1 ejemplar' : '0/1 ejemplar'}
+            {hasActiveLoan
+              ? 'En tu biblioteca'
+              : book.is_available
+                ? 'Acceso Multiusuario'
+                : 'Deshabilitado'}
           </span>
         </div>
 

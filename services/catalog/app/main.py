@@ -13,7 +13,9 @@ from fastapi import (
     UploadFile,
     File,
     Form,
+    Header,
 )
+from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, or_
@@ -120,8 +122,17 @@ async def list_categories(db: AsyncSession = Depends(get_db)):
 
 
 @app.post("/catalog/categories", response_model=CategoryResponse, status_code=status.HTTP_201_CREATED, tags=["Categorías"])
-async def create_category(payload: CategoryCreate, db: AsyncSession = Depends(get_db)):
-    """Crea una nueva categoría temática."""
+async def create_category(
+    payload: CategoryCreate,
+    x_user_role: Optional[str] = Header(None, alias="X-User-Role"),
+    db: AsyncSession = Depends(get_db),
+):
+    """Crea una nueva categoría temática (solo ADMIN)."""
+    if x_user_role != "ADMIN":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo los administradores pueden crear categorías temáticas.",
+        )
     existing = await db.execute(select(Category).where(Category.name == payload.name))
     if existing.scalar_one_or_none():
         raise HTTPException(
@@ -147,8 +158,17 @@ async def list_authors(db: AsyncSession = Depends(get_db)):
 
 
 @app.post("/catalog/authors", response_model=AuthorResponse, status_code=status.HTTP_201_CREATED, tags=["Autores"])
-async def create_author(payload: AuthorCreate, db: AsyncSession = Depends(get_db)):
-    """Registra un nuevo autor de publicaciones."""
+async def create_author(
+    payload: AuthorCreate,
+    x_user_role: Optional[str] = Header(None, alias="X-User-Role"),
+    db: AsyncSession = Depends(get_db),
+):
+    """Registra un nuevo autor de publicaciones (solo ADMIN)."""
+    if x_user_role != "ADMIN":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo los administradores pueden registrar autores.",
+        )
     author = Author(full_name=payload.full_name, biography=payload.biography)
     db.add(author)
     await db.commit()
@@ -237,6 +257,45 @@ async def get_book_detail(book_id: UUID, db: AsyncSession = Depends(get_db)):
     return book
 
 
+@app.get("/catalog/books/{book_id}/cover", tags=["Libros"])
+async def get_book_cover(book_id: UUID, db: AsyncSession = Depends(get_db)):
+    """Sirve mediante streaming la imagen de portada de un libro desde MinIO."""
+    stmt = select(Book.cover_image_key).where(Book.id == book_id)
+    result = await db.execute(stmt)
+    row = result.first()
+    if not row or not row[0]:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El libro no cuenta con imagen de portada personalizada.",
+        )
+
+    cover_key = row[0]
+    ext = cover_key.split(".")[-1].lower() if "." in cover_key else "jpg"
+    mime_map = {
+        "png": "image/png",
+        "webp": "image/webp",
+        "gif": "image/gif",
+        "jpg": "image/jpeg",
+        "jpeg": "image/jpeg",
+    }
+    media_type = mime_map.get(ext, "image/jpeg")
+    minio_obj = storage_manager.get_object_stream(cover_key)
+
+    def iter_cover():
+        try:
+            for chunk in minio_obj.stream(32 * 1024):
+                yield chunk
+        finally:
+            minio_obj.close()
+            minio_obj.release_conn()
+
+    return StreamingResponse(
+        iter_cover(),
+        media_type=media_type,
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
 @app.post(
     "/catalog/books/upload",
     response_model=BookResponse,
@@ -253,12 +312,19 @@ async def upload_book(
     description: Optional[str] = Form(None, description="Resumen o sinopsis del libro"),
     file: UploadFile = File(..., description="Archivo binario del libro (PDF obligatorio)"),
     cover: Optional[UploadFile] = File(None, description="Imagen de portada opcional"),
+    x_user_role: Optional[str] = Header(None, alias="X-User-Role"),
     db: AsyncSession = Depends(get_db),
 ):
     """
     Carga administrativa de un libro con archivo PDF y portada hacia MinIO S3.
     Persiste metadatos en catalog_schema.books y genera llaves de objeto únicas.
     """
+    if x_user_role != "ADMIN":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Se requiere rol ADMIN en la cabecera X-User-Role para subir libros.",
+        )
+
     # 1. Validar categoría
     cat_result = await db.execute(select(Category).where(Category.id == category_id))
     category = cat_result.scalar_one_or_none()
@@ -268,13 +334,24 @@ async def upload_book(
             detail=f"La categoría con ID {category_id} no existe.",
         )
 
-    # 2. Leer contenido y tamaño del archivo PDF
+    # 2. Leer contenido, validar tamaño máximo (50 MB) y firma binaria PDF (%PDF-)
+    MAX_PDF_BYTES = 50 * 1024 * 1024
     pdf_content = await file.read()
     file_size = len(pdf_content)
     if file_size == 0:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="El archivo PDF adjunto está vacío.",
+        )
+    if file_size > MAX_PDF_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="El archivo PDF excede el límite máximo permitido de 50 MB.",
+        )
+    if not pdf_content.startswith(b"%PDF-"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El archivo subido no posee una cabecera binaria PDF válida (%PDF-).",
         )
 
     # 3. Subir PDF a MinIO

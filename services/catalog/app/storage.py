@@ -1,5 +1,3 @@
-import os
-from datetime import timedelta
 from minio import Minio
 from minio.error import S3Error
 from fastapi import HTTPException, status
@@ -66,24 +64,14 @@ class MinIOStorageManager:
         except Exception as exc:
             print(f"[CATALOG_STORAGE] Error eliminando objeto {object_key}: {exc}")
 
-    def get_presigned_url(self, object_key: str, expires_seconds: int = 60) -> str:
-        """
-        Genera una Presigned URL temporal firmada criptográficamente con HMAC-SHA256.
-        """
+    def get_object_stream(self, object_key: str):
+        """Obtiene un stream de lectura desde MinIO (usado para portadas)."""
         try:
-            url = self.client.presigned_get_object(
-                bucket_name=self.bucket_name,
-                object_name=object_key,
-                expires=timedelta(seconds=expires_seconds),
-            )
-            # Si se accede desde fuera del contenedor Docker, reemplazar host interno si es necesario
-            if "minio:9000" in url and settings.MINIO_EXTERNAL_ENDPOINT:
-                url = url.replace("http://minio:9000", settings.MINIO_EXTERNAL_ENDPOINT)
-            return url
+            return self.client.get_object(self.bucket_name, object_key)
         except Exception as exc:
             raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Fallo en la resolución de firma criptográfica documental: {str(exc)}",
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Recurso gráfico no encontrado en almacenamiento: {str(exc)}",
             )
 
 

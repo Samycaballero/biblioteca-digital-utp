@@ -19,9 +19,8 @@ class UserRegisterRequest(BaseModel):
     @field_validator('role_name')
     @classmethod
     def validate_role(cls, v: Optional[str]) -> str:
-        if v and v.upper() not in ["ADMIN", "STUDENT"]:
-            raise ValueError("El rol debe ser 'ADMIN' o 'STUDENT'")
-        return v.upper() if v else "STUDENT"
+        # En el registro público siempre se asigna el rol STUDENT para prevenir escalación de privilegios
+        return "STUDENT"
 
 
 class UserLoginRequest(BaseModel):

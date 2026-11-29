@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Input } from '../components/ui/input';
 import { Alert } from '../components/ui/alert';
-import { ShieldCheck, Mail, Lock, User, GraduationCap, Library } from 'lucide-react';
+import { Mail, Lock, User, GraduationCap } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const [isRegisterMode, setIsRegisterMode] = useState<boolean>(false);
@@ -11,7 +11,6 @@ export const LoginPage: React.FC = () => {
   const [password, setPassword] = useState<string>('');
   const [firstName, setFirstName] = useState<string>('');
   const [lastName, setLastName] = useState<string>('');
-  const [role, setRole] = useState<'STUDENT' | 'ADMIN'>('STUDENT');
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -33,7 +32,7 @@ export const LoginPage: React.FC = () => {
           password,
           first_name: firstName,
           last_name: lastName,
-          role_name: role,
+          role_name: 'STUDENT',
         });
       } else {
         await login({ email, password });
@@ -51,14 +50,23 @@ export const LoginPage: React.FC = () => {
   return (
     <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4 bg-[#f8fafc]">
       <div className="w-full max-w-md">
-        {/* Cabecera UTP */}
-        <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-[#1e1b4b] to-[#4e45d5] text-white shadow-lg mb-3">
-            <Library className="w-7 h-7" />
+        {/* Cabecera UTP con Logo Oficial Minimalista Centrado */}
+        <div className="flex flex-col items-center justify-center text-center mb-6">
+          <div className="inline-flex items-center justify-center gap-3.5 mb-2.5">
+            <img
+              src="/logo-icon.svg"
+              alt="UTP Isotipo"
+              className="w-13 h-13 rounded-xl shadow-md shrink-0"
+            />
+            <div className="flex flex-col items-start text-left">
+              <span className="text-2xl font-extrabold text-[#1e1b4b] tracking-[0.12em] leading-none">
+                UTP
+              </span>
+              <span className="text-[11px] font-semibold text-slate-500 tracking-[0.1em] uppercase mt-1 leading-none">
+                BIBLIOTECA DIGITAL
+              </span>
+            </div>
           </div>
-          <h1 className="text-2xl font-extrabold text-[#1e1b4b] tracking-tight my-0">
-            Biblioteca Digital UTP
-          </h1>
           <p className="text-xs text-[#4e45d5] font-bold tracking-wider uppercase mt-1">
             Universidad Tecnológica de Panamá (SIUTP)
           </p>
@@ -143,34 +151,11 @@ export const LoginPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-slate-700">Rol Institucional</label>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setRole('STUDENT')}
-                      className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
-                        role === 'STUDENT'
-                          ? 'bg-indigo-50 border-[#4e45d5] text-[#4e45d5] font-bold'
-                          : 'border-slate-200 text-slate-600'
-                      }`}
-                    >
-                      <GraduationCap className="w-4 h-4" />
-                      Estudiante
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRole('ADMIN')}
-                      className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
-                        role === 'ADMIN'
-                          ? 'bg-indigo-50 border-[#4e45d5] text-[#4e45d5] font-bold'
-                          : 'border-slate-200 text-slate-600'
-                      }`}
-                    >
-                      <ShieldCheck className="w-4 h-4" />
-                      Administrador
-                    </button>
-                  </div>
+                <div className="bg-indigo-50/70 border border-indigo-200/70 rounded-lg px-3 py-2 flex items-center gap-2 text-xs text-[#1e1b4b]">
+                  <GraduationCap className="w-4 h-4 text-[#4e45d5] shrink-0" />
+                  <span>
+                    Registro habilitado con perfil institucional de <strong>Estudiante UTP</strong>.
+                  </span>
                 </div>
               </>
             )}

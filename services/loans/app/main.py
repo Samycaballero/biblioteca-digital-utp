@@ -33,6 +33,10 @@ from app.document_security import (
 )
 
 
+# Cliente HTTP asíncrono compartido con pool de conexiones hacia catalog_service
+http_client = httpx.AsyncClient(timeout=5.0)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Inicialización del microservicio de préstamos y verificación de BD."""
@@ -42,6 +46,7 @@ async def lifespan(app: FastAPI):
     except Exception as exc:
         print(f"[LOANS_SERVICE] Advertencia de conexión a BD: {exc}")
     yield
+    await http_client.aclose()
 
 
 app = FastAPI(
@@ -62,32 +67,30 @@ app.add_middleware(
 
 # Helper para llamadas inter-servicio hacia catalog_service
 async def fetch_book_info(book_id: UUID) -> dict:
-    async with httpx.AsyncClient(timeout=5.0) as client:
-        try:
-            url = f"{settings.CATALOG_SERVICE_URL}/catalog/books/{book_id}/file-info"
-            resp = await client.get(url)
-            if resp.status_code == 404:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail=f"El libro solicitado '{book_id}' no existe en el catálogo.",
-                )
-            resp.raise_for_status()
-            return resp.json()
-        except httpx.RequestError as exc:
+    try:
+        url = f"{settings.CATALOG_SERVICE_URL}/catalog/books/{book_id}/file-info"
+        resp = await http_client.get(url)
+        if resp.status_code == 404:
             raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail=f"Error comunicando con servicio de catálogo: {str(exc)}",
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"El libro solicitado '{book_id}' no existe en el catálogo.",
             )
+        resp.raise_for_status()
+        return resp.json()
+    except httpx.RequestError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Error comunicando con servicio de catálogo: {str(exc)}",
+        )
 
 
 async def set_book_availability(book_id: UUID, is_available: bool) -> None:
-    async with httpx.AsyncClient(timeout=5.0) as client:
-        try:
-            url = f"{settings.CATALOG_SERVICE_URL}/catalog/books/{book_id}/availability"
-            resp = await client.patch(url, json={"is_available": is_available})
-            resp.raise_for_status()
-        except Exception as exc:
-            print(f"[LOANS_SERVICE] Advertencia actualizando disponibilidad del libro {book_id}: {exc}")
+    try:
+        url = f"{settings.CATALOG_SERVICE_URL}/catalog/books/{book_id}/availability"
+        resp = await http_client.patch(url, json={"is_available": is_available})
+        resp.raise_for_status()
+    except Exception as exc:
+        print(f"[LOANS_SERVICE] Advertencia actualizando disponibilidad del libro {book_id}: {exc}")
 
 
 def get_client_ip(request: Request) -> str:
@@ -129,11 +132,11 @@ async def request_book_loan(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Solicitud de préstamo de un libro digital.
-    - Valida que el libro esté disponible en catalog_service.
-    - Comprueba que el usuario no tenga ya un préstamo activo sobre el mismo libro.
+    Solicitud de préstamo de un libro digital (licencia multiusuario).
+    - Valida que el libro esté habilitado en catalog_service (is_available=True).
+    - Comprueba que el mismo estudiante no tenga ya un préstamo activo sobre el mismo libro.
     - Registra auditoría conforme a Ley 81 de 2019 (IP y User-Agent).
-    - Marca el ejemplar como no disponible.
+    - Mantiene el libro habilitado en el catálogo para préstamos concurrentes de otros estudiantes.
     """
     if not x_user_id:
         raise HTTPException(
@@ -142,7 +145,7 @@ async def request_book_loan(
         )
     user_uuid = UUID(x_user_id)
 
-    # 1. Comprobar préstamo activo previo
+    # 1. Comprobar préstamo activo previo del mismo estudiante
     existing_loan_stmt = select(Loan).where(
         and_(
             Loan.user_id == user_uuid,
@@ -157,12 +160,12 @@ async def request_book_loan(
             detail="Ya cuentas con un préstamo activo para este libro. Puedes acceder desde 'Mis Préstamos'.",
         )
 
-    # 2. Consultar catálogo para verificar disponibilidad y clave de objeto
+    # 2. Consultar catálogo para verificar habilitación de la obra y clave de objeto
     book_info = await fetch_book_info(payload.book_id)
     if not book_info.get("is_available", False):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="El libro seleccionado se encuentra prestado actualmente a otro usuario.",
+            detail="El libro seleccionado no se encuentra habilitado para préstamo en el catálogo.",
         )
 
     # 3. Datos de auditoría técnica (Ley 81 de 2019)
@@ -172,7 +175,7 @@ async def request_book_loan(
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     expiration = now + timedelta(days=settings.LOAN_DEFAULT_DAYS)
 
-    # 4. Crear préstamo en loans_schema.loans
+    # 4. Crear préstamo en loans_schema.loans (acceso concurrente multiusuario)
     loan = Loan(
         user_id=user_uuid,
         book_id=payload.book_id,
@@ -185,9 +188,6 @@ async def request_book_loan(
     db.add(loan)
     await db.commit()
     await db.refresh(loan)
-
-    # 5. Marcar libro como prestado en catalog_service
-    await set_book_availability(payload.book_id, is_available=False)
 
     return LoanResponse(
         id=loan.id,

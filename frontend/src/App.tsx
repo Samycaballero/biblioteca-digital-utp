@@ -63,15 +63,40 @@ export const AppContent: React.FC = () => {
         </Routes>
       </main>
 
-      {/* Pie de página institucional UTP */}
-      <footer className="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4">
-          <p className="font-semibold text-slate-700">
-            Universidad Tecnológica de Panamá — Sistema de Biblioteca Digital Distribuida
-          </p>
-          <p className="text-[11px] text-slate-400 mt-1">
-            Arquitectura de Microservicios con Seguridad Documental Efímera (Ley 15 de 1994 y Ley 81 de 2019)
-          </p>
+      {/* Footer Institucional UTP Unificado (Stitch UI) */}
+      <footer className="w-full bg-[#1e1b4b] text-slate-300 text-xs py-10 border-t border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+          <div>
+            <div className="flex items-center gap-2.5 mb-2.5">
+              <img src="/logo-icon.svg" alt="Isotipo UTP" className="w-7 h-7 rounded-md" />
+              <h5 className="font-bold text-white text-xs uppercase tracking-wider my-0">
+                Biblioteca Digital UTP
+              </h5>
+            </div>
+            <p className="text-[11px] text-indigo-200/80 leading-relaxed">
+              Acceso a bibliografía técnica, revistas arbitradas, repositorios de tesis y colecciones académicas indexadas al servicio de la comunidad universitaria.
+            </p>
+          </div>
+          <div>
+            <h5 className="font-bold text-white text-xs uppercase tracking-wider mb-2">
+              Marco Jurídico Institucional
+            </h5>
+            <p className="text-[11px] text-indigo-200/80 leading-relaxed">
+              Plataforma en estricto cumplimiento con la <strong>Ley 15 de 1994</strong> (Derecho de Autor de la República de Panamá) y salvaguarda de confidencialidad conforme a la <strong>Ley 81 de 2019</strong> (Protección de Datos Personales).
+            </p>
+          </div>
+          <div>
+            <h5 className="font-bold text-white text-xs uppercase tracking-wider mb-2">
+              Asistencia y Red Universitaria
+            </h5>
+            <p className="text-[11px] text-indigo-200/80 leading-relaxed">
+              Mesa de Ayuda SIUTP • Red del Sistema de Bibliotecas SIUTP • Guías de Usuario y Préstamo Digital.
+            </p>
+          </div>
+        </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between text-[11px] text-indigo-300/70 gap-2">
+          <span>© 2026 Universidad Tecnológica de Panamá (UTP). Todos los derechos reservados.</span>
+          <span>Campus Central Dr. Víctor Levi Sasso • República de Panamá</span>
         </div>
       </footer>
     </div>

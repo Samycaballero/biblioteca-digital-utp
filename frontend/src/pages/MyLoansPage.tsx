@@ -25,7 +25,11 @@ export const MyLoansPage: React.FC = () => {
   const [feedback, setFeedback] = useState<{ type: 'success' | 'destructive'; text: string } | null>(null);
 
   // Estado del visor protegido
-  const [viewerTicket, setViewerTicket] = useState<{ url: string; title: string } | null>(null);
+  const [viewerTicket, setViewerTicket] = useState<{
+    url: string;
+    title: string;
+    expirationDate?: string;
+  } | null>(null);
 
   const loadLoans = useCallback(async () => {
     setLoading(true);
@@ -68,6 +72,7 @@ export const MyLoansPage: React.FC = () => {
       setViewerTicket({
         url: ticketRes.ticket_url,
         title: book?.title || 'Documento Académico UTP',
+        expirationDate: ticketRes.expiration_date || loan.expiration_date,
       });
     } catch (err: any) {
       console.error('Error obteniendo ticket efímero:', err);
@@ -102,10 +107,20 @@ export const MyLoansPage: React.FC = () => {
       <ProtectedViewer
         accessTicketUrl={viewerTicket.url}
         bookTitle={viewerTicket.title}
+        expirationDate={viewerTicket.expirationDate}
         onClose={() => setViewerTicket(null)}
       />
     );
   }
+
+  const getRemainingDaysLabel = (expirationDateStr: string) => {
+    const utcStr = expirationDateStr.endsWith('Z') ? expirationDateStr : `${expirationDateStr}Z`;
+    const diffMs = new Date(utcStr).getTime() - Date.now();
+    const diffDays = Math.min(7, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+    if (diffDays <= 0) return 'Vence hoy';
+    if (diffDays === 1) return '1 día restante';
+    return `${diffDays} días restantes`;
+  };
 
   return (
     <div className="w-full min-h-screen bg-[#f8fafc] py-8">
@@ -192,7 +207,7 @@ export const MyLoansPage: React.FC = () => {
                     </div>
 
                     <div>
-                      <div className="flex items-center gap-2 mb-1">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${
                             isLoanActive
@@ -204,6 +219,11 @@ export const MyLoansPage: React.FC = () => {
                         >
                           {isLoanActive ? 'Préstamo Activo' : loan.status === 'RETURNED' ? 'Devuelto' : 'Expirado'}
                         </span>
+                        {isLoanActive && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-[#4e45d5] border border-indigo-200/60">
+                            {getRemainingDaysLabel(loan.expiration_date)}
+                          </span>
+                        )}
                         {book?.category && (
                           <span className="text-[11px] text-[#4e45d5] font-bold uppercase">
                             {book.category.name}

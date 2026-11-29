@@ -5,7 +5,6 @@ from typing import List
 class Settings(BaseSettings):
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgre123@postgres:5432/biblioteca_db"
     MINIO_ENDPOINT: str = "minio:9000"
-    MINIO_EXTERNAL_ENDPOINT: str = "http://localhost:9000"
     MINIO_ROOT_USER: str = "minioadmin"
     MINIO_ROOT_PASSWORD: str = "minioadmin"
     MINIO_BUCKET_NAME: str = "biblioteca-documentos-privados"

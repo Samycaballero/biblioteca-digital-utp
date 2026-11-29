@@ -20,6 +20,7 @@ from app.security import (
     verify_password,
     create_access_token,
     decode_access_token,
+    decode_token_for_refresh,
     oauth2_scheme,
 )
 
@@ -138,8 +139,8 @@ async def register_user(
             detail=f"El correo electrónico '{payload.email}' ya se encuentra registrado.",
         )
 
-    # 2. Localizar el rol solicitado
-    target_role_name = (payload.role_name or "STUDENT").upper()
+    # 2. Asignar estrictamente el rol STUDENT en el registro público (mitigación de escalación de privilegios)
+    target_role_name = "STUDENT"
     role_result = await db.execute(
         select(Role).where(Role.name == target_role_name)
     )
@@ -255,6 +256,70 @@ async def get_my_profile(
         role=current_user.role.name if current_user.role else "STUDENT",
         is_active=current_user.is_active,
         created_at=current_user.created_at,
+    )
+
+
+@app.post(
+    "/auth/refresh",
+    response_model=TokenResponse,
+    tags=["Autenticación"],
+)
+async def refresh_access_token(
+    token: str = Depends(oauth2_scheme),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Renueva (refresca) el token JWT de la sesión activa sin obligar al usuario a reingresar su contraseña.
+    Verifica la firma criptográfica dentro de la ventana de gracia y comprueba que el usuario siga activo.
+    """
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token de sesión requerido para renovar acceso.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    payload = decode_token_for_refresh(token)
+    user_id_str = payload.get("sub")
+    if not user_id_str:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Identificador de usuario ausente en el token",
+        )
+
+    result = await db.execute(select(User).where(User.id == UUID(user_id_str)))
+    user = result.scalar_one_or_none()
+    if not user or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="La cuenta asociada ya no se encuentra activa.",
+        )
+
+    role_name = user.role.name if user.role else "STUDENT"
+    new_token_data = {
+        "sub": str(user.id),
+        "email": user.email,
+        "role": role_name,
+        "first_name": user.first_name,
+        "last_name": user.last_name,
+    }
+    new_token = create_access_token(data=new_token_data)
+
+    user_resp = UserResponse(
+        id=user.id,
+        email=user.email,
+        first_name=user.first_name,
+        last_name=user.last_name,
+        role=role_name,
+        is_active=user.is_active,
+        created_at=user.created_at,
+    )
+
+    return TokenResponse(
+        access_token=new_token,
+        token_type="bearer",
+        expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        user=user_resp,
     )
 
 

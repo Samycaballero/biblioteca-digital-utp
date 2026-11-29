@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 4 136 40" fill="none">
+  <!-- UTP Institutional Minimal Logo / Brandmark -->
+  <rect x="2" y="6" width="36" height="36" rx="8" fill="#4338ca"/>
+  <!-- Stylized Academic / Technical Book & Portal geometric glyph -->
+  <path d="M12 16C12 14.8954 12.8954 14 14 14H18V32H14C12.8954 32 12 31.1046 12 30V16Z" fill="#a5b4fc"/>
+  <path d="M19 14H24.5C26.433 14 28 15.567 28 17.5V30.5C28 31.3284 27.3284 32 26.5 32H19V14Z" fill="#ffffff"/>
+  <path d="M15 20H17M15 24H17M15 28H17" stroke="#1e1b4b" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- Digital node dot / Tech accent -->
+  <circle cx="28" cy="18" r="2.5" fill="#10b981"/>
+  
+  <!-- Text Wordmark -->
+  <text x="46" y="22" fill="#ffffff" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="800" letter-spacing="1.5">UTP</text>
+  <text x="46" y="34" fill="#94a3b8" font-family="Inter, system-ui, sans-serif" font-size="7.5" font-weight="600" letter-spacing="0.8">BIBLIOTECA DIGITAL</text>
+</svg>

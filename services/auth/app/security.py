@@ -72,3 +72,30 @@ def decode_access_token(token: str) -> Dict[str, Any]:
             detail="Token de sesión no válido o corrupto",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+
+def decode_token_for_refresh(token: str, grace_minutes: int = 30) -> Dict[str, Any]:
+    """
+    Valida criptográficamente la firma HS256 del token permitiendo una ventana de gracia
+    (por defecto 30 minutos tras su expiración) para renovar la sesión activa del estudiante.
+    """
+    try:
+        payload = jwt.decode(
+            token,
+            settings.JWT_SECRET_KEY,
+            algorithms=[settings.JWT_ALGORITHM],
+            leeway=timedelta(minutes=grace_minutes),
+        )
+        return payload
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="La ventana de renovación de sesión ha expirado. Inicie sesión nuevamente.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    except jwt.InvalidTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token de sesión no válido o corrupto",
+            headers={"WWW-Authenticate": "Bearer"},
+        )

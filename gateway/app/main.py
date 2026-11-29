@@ -22,7 +22,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
-            "img-src 'self' data: blob: http://localhost:9000 http://127.0.0.1:9000; "
+            "img-src 'self' data: blob: http://localhost:8000 http://localhost:9000 http://127.0.0.1:8000 http://127.0.0.1:9000; "
             "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
             "style-src 'self' 'unsafe-inline'; "
             "connect-src 'self' http://localhost:9000 http://localhost:8000 http://localhost:5173 http://127.0.0.1:9000 http://127.0.0.1:8000 http://127.0.0.1:5173;"
@@ -96,8 +96,8 @@ async def proxy_auth(path: str, request: Request):
         try:
             claims = verify_and_decode_jwt(token)
         except HTTPException:
-            # Si la ruta no es estrictamente protegida (ej. login o register), ignorar fallo de token caducado
-            if path not in ["login", "register"]:
+            # Si la ruta es login, register o refresh, permitir paso hacia svc_auth
+            if path not in ["login", "register", "refresh"]:
                 raise
 
     target_path = f"/auth/{path}"
@@ -128,17 +128,24 @@ async def proxy_catalog(path: str, request: Request):
     if token:
         claims = verify_and_decode_jwt(token)
 
-    # Protección de endpoints de escritura en el catálogo
+    # Bloquear acceso externo a endpoints de comunicación interna entre microservicios
+    if path.endswith("/availability") or path.endswith("/file-info"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Endpoint restringido exclusivamente a la comunicación inter-microservicios en backend_net.",
+        )
+
+    # Protección RBAC de todos los endpoints de escritura en el catálogo
     if request.method in ["POST", "PUT", "DELETE", "PATCH"]:
         if not claims:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Se requiere iniciar sesión para modificar el catálogo.",
             )
-        if path.startswith("books/upload") and claims.get("role") != "ADMIN":
+        if claims.get("role") != "ADMIN":
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Solo los administradores de la biblioteca pueden subir nuevos libros.",
+                detail="Solo los administradores de la biblioteca pueden modificar el catálogo o subir nuevos libros.",
             )
 
     target_path = f"/catalog/{path}"
@@ -168,7 +175,7 @@ async def proxy_loans(path: str, request: Request):
     claims = None
     if token:
         claims = verify_and_decode_jwt(token)
-    elif "stream" in path and (request.query_params.get("token") or request.query_params.get("ticket")):
+    elif path.endswith("/stream") and (request.query_params.get("token") or request.query_params.get("ticket")):
         # Acceso a streaming documental seguro validado por ticket criptográfico efímero
         pass
     else:
@@ -179,7 +186,7 @@ async def proxy_loans(path: str, request: Request):
         )
 
     # Si es ruta de auditoría global, exigir ADMIN
-    if path.startswith("admin/") and claims.get("role") != "ADMIN":
+    if path.startswith("admin/") and (not claims or claims.get("role") != "ADMIN"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Acceso restringido a administradores de la biblioteca.",

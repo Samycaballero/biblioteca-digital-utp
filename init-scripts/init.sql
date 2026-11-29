@@ -1,6 +1,6 @@
 -- ==============================================================================
 -- INICIALIZACIÓN DE LA BASE DE DATOS: biblioteca_db
--- Motor: PostgreSQL 18
+-- Motor: PostgreSQL 17.2
 -- Patrón: Database per Service vía Esquemas Aislados
 -- ==============================================================================
 
